@@ -72,7 +72,7 @@ public class PackageLicensesMojo extends AbstractMojo {
     /**
      * 授权版版本后缀
      */
-    @Parameter(defaultValue = "-licensed.1")
+    @Parameter(defaultValue = "-licensed-v1.1")
     private String versionSuffix;
 
     /**
@@ -125,7 +125,7 @@ public class PackageLicensesMojo extends AbstractMojo {
             throw new MojoFailureException("inputs 不能为空，至少配置一个输入依赖坐标");
         }
         if (versionSuffix == null || !versionSuffix.matches("-[A-Za-z0-9._-]+")) {
-            throw new MojoFailureException("versionSuffix 必须以 - 开头且只包含字母数字与 ._-，例如 -licensed.1");
+            throw new MojoFailureException("versionSuffix 必须以 - 开头且只包含字母数字与 ._-，例如 -licensed-v1.1");
         }
         if (licenseCoreVersion == null || !licenseCoreVersion.matches("[A-Za-z0-9._-]+")) {
             throw new MojoFailureException("licenseCoreVersion 无效: " + licenseCoreVersion);

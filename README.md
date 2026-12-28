@@ -35,14 +35,14 @@
 
 | 配置 | 说明 |
 | --- | --- |
-| `LC_HOME` | 密钥、交付物与许可证目录，位于代码仓库之外 |
+| `LC_HOME` | V1/V2 公共数据根目录，位于代码仓库之外；V1 使用其中的 v1/ 子目录 |
 | `MVN_SETTINGS`、`MVN_LOCAL_REPO` | 与 IDEA 保持一致；本地仓库不一定是 `~/.m2` |
 | `PACKAGE_INPUTS` | 要封装的依赖清单，全局一份，取各项目所需依赖的合集 |
-| `VERSION_SUFFIX` | 授权版版本后缀，不填时为 `-licensed.1` |
+| `VERSION_SUFFIX` | 授权版版本后缀，不填时为 `-licensed-v1.1` |
 | `DEPLOY_REPO_ID`、`DEPLOY_REPO_URL` | 上传私服时填写；ID 与 settings 中的 server id 一致，地址须为 hosted 仓库 |
 
 ```text
-$LC_HOME/
+$LC_HOME/v1/
 ├── keys/                        # 所有项目共用，不要删除
 │   ├── signing.p12              # 私钥，绝对不能外发，需与口令分开备份
 │   └── license.pub              # 公钥，封装时写入 JAR，签发后用它核验
@@ -58,8 +58,8 @@ $LC_HOME/
 ## 封装
 
 1. 在 `license.conf` 的 `PACKAGE_INPUTS` 中确认依赖坐标，每行一个。
-2. 执行 `./license.sh package`。产品 ID 默认取 `artifactId`，版本号加 `VERSION_SUFFIX`，如 `v1.1.3-licensed.1`。
-3. 查看 `$LC_HOME/package/license-reports/`，`skippedTypes` 中的接口和注解不受保护。
+2. 执行 `./license.sh package`。产品 ID 默认取 `artifactId`，版本号加 `VERSION_SUFFIX`，如 `v1.1.3-licensed-v1.1`。
+3. 查看 `$LC_HOME/v1/package/license-reports/`，`skippedTypes` 中的接口和注解不受保护。
 
 重新封装会直接覆盖本地仓库中的同名版本。私服拒绝覆盖，或其他机器已缓存旧内容时，见[私有依赖封装手册](docs/私有依赖封装手册.md)。
 
@@ -68,7 +68,7 @@ $LC_HOME/
 不需要重新 `init`：
 
 1. 在 `PACKAGE_INPUTS` 中加一行坐标，执行 `./license.sh package`（其他机器要用时再 `upload`）。
-2. 主程序中该依赖的版本号改为 `<原版本>-licensed.1`。
+2. 主程序中该依赖的版本号改为 `<原版本>-licensed-v1.1`。
 3. 对用到它的项目执行 `./license.sh issue <项目>`，在产品一项填入包含新产品的完整列表，替换 `license.lic` 后重启。
 
 漏做第 3 步时启动报 `LICENSE_PRODUCT_NOT_AUTHORIZED`。
@@ -97,7 +97,7 @@ MAC 须填客户机器**实际联网的网卡**，有多个时都填上。同一
 <dependency>
     <groupId>csoft.framework</groupId>
     <artifactId>csoft-common</artifactId>
-    <version>v1.1.3-licensed.1</version>
+    <version>v1.1.3-licensed-v1.1</version>
     <classifier>plain</classifier>
 </dependency>
 ```

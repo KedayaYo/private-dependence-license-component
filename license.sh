@@ -29,11 +29,11 @@ load_conf() {
     [ -f "$CONF" ] || die "缺少 $CONF，请先执行 ./license.sh init"
     # shellcheck source=license.conf.example
     . "$CONF"
-    KEYS="$LC_HOME/keys"
-    PACKAGE_DIR="$LC_HOME/package"
+    KEYS="$LC_HOME/v1/keys"
+    PACKAGE_DIR="$LC_HOME/v1/package"
     DELIVERY="$PACKAGE_DIR/delivery"
-    LICENSES="$LC_HOME/licenses"
-    VERSION_SUFFIX="${VERSION_SUFFIX:--licensed.1}"
+    LICENSES="$LC_HOME/v1/licenses"
+    VERSION_SUFFIX="${VERSION_SUFFIX:--licensed-v1.1}"
 }
 
 # 项目名只用作许可证目录名，不参与校验；不允许大写，避免 macOS 目录混淆
@@ -147,6 +147,9 @@ cmd_package() {
         *) die "用法: ./license.sh package [--deploy [--with-core]]" ;;
     esac
     load_conf
+    case "$VERSION_SUFFIX" in
+        -licensed.[0-9]* | -licensed-v2.*) die "V1 仅接受 V1 版本后缀，请在 license.conf 中使用 -licensed-v1.1" ;;
+    esac
     [ -f "$KEYS/license.pub" ] || die "缺少公钥 $KEYS/license.pub，请先执行 ./license.sh init"
     local inputs
     inputs="$(printf '%s' "${PACKAGE_INPUTS:-}" | tr -s ' \t\r\n,' '\n' \
