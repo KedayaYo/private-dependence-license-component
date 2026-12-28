@@ -36,10 +36,9 @@ public final class LicenseManager {
     /** 到期前开始提醒的时长，固定值：供应方与客户续期约需一个月，且不希望客户自行关闭 */
     private static final long REMIND_BEFORE_MILLIS = TimeUnit.DAYS.toMillis(30);
 
-    private static final LicenseManager INSTANCE = new LicenseManager(Clock.systemUTC(), new LocalMacAddresses());
+    private static final LicenseManager INSTANCE = new LicenseManager(Clock.systemUTC());
 
     private final Clock clock;
-    private final MacAddressProvider macAddressProvider;
     private final Set<String> verifiedProducts =
             Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private final AtomicBoolean reminderStarted = new AtomicBoolean();
@@ -49,9 +48,8 @@ public final class LicenseManager {
     /**
      * 创建授权管理器（供默认实例与测试使用）
      */
-    LicenseManager(Clock clock, MacAddressProvider macAddressProvider) {
+    LicenseManager(Clock clock) {
         this.clock = clock;
-        this.macAddressProvider = macAddressProvider;
     }
 
     /**
@@ -167,7 +165,7 @@ public final class LicenseManager {
     }
 
     /**
-     * 读取许可证文件并完成格式、签名与 MAC 校验
+     * 读取许可证文件并完成格式与签名校验
      */
     private LicenseInfo loadAndVerify(String path, String publicKey) {
         File file = new File(path);
@@ -224,11 +222,6 @@ public final class LicenseManager {
             info = LicenseFormat.decodePayload(payload);
         } catch (IllegalArgumentException e) {
             throw new LicenseException(null, LicenseErrorCode.LICENSE_MALFORMED);
-        }
-        Set<String> localMacs = macAddressProvider.currentMacAddresses();
-        LicenseErrorCode macError = LicenseEvaluator.checkMac(info, localMacs);
-        if (macError != null) {
-            throw new LicenseException(null, macError);
         }
         return info;
     }

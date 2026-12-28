@@ -16,14 +16,12 @@ public final class LicenseInfo {
     private final long notBeforeMillis;
     private final long expiresAtMillis;
     private final List<String> products;
-    private final List<String> macAddresses;
 
     /**
      * 创建授权信息对象
      */
     public LicenseInfo(int formatVersion, String licenseId, String customer, long issuedAtMillis,
-                       long notBeforeMillis, long expiresAtMillis, List<String> products,
-                       List<String> macAddresses) {
+                       long notBeforeMillis, long expiresAtMillis, List<String> products) {
         this.formatVersion = formatVersion;
         this.licenseId = licenseId;
         this.customer = customer;
@@ -31,7 +29,6 @@ public final class LicenseInfo {
         this.notBeforeMillis = notBeforeMillis;
         this.expiresAtMillis = expiresAtMillis;
         this.products = Collections.unmodifiableList(new ArrayList<String>(products));
-        this.macAddresses = Collections.unmodifiableList(new ArrayList<String>(macAddresses));
     }
 
     /**
@@ -81,13 +78,6 @@ public final class LicenseInfo {
      */
     public List<String> getProducts() {
         return products;
-    }
-
-    /**
-     * 返回允许的 MAC 地址列表
-     */
-    public List<String> getMacAddresses() {
-        return macAddresses;
     }
 
     /**

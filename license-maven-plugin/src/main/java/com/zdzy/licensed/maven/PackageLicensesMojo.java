@@ -72,13 +72,13 @@ public class PackageLicensesMojo extends AbstractMojo {
     /**
      * 授权版版本后缀
      */
-    @Parameter(defaultValue = "-licensed.1")
+    @Parameter(defaultValue = "-licensed-v2.1")
     private String versionSuffix;
 
     /**
      * 共享授权运行库版本
      */
-    @Parameter(defaultValue = "1.0.0")
+    @Parameter(defaultValue = "2.0.0")
     private String licenseCoreVersion;
 
     @Parameter(defaultValue = "${project}", readonly = true, required = true)
@@ -125,7 +125,7 @@ public class PackageLicensesMojo extends AbstractMojo {
             throw new MojoFailureException("inputs 不能为空，至少配置一个输入依赖坐标");
         }
         if (versionSuffix == null || !versionSuffix.matches("-[A-Za-z0-9._-]+")) {
-            throw new MojoFailureException("versionSuffix 必须以 - 开头且只包含字母数字与 ._-，例如 -licensed.1");
+            throw new MojoFailureException("versionSuffix 必须以 - 开头且只包含字母数字与 ._-，例如 -licensed-v2.1");
         }
         if (licenseCoreVersion == null || !licenseCoreVersion.matches("[A-Za-z0-9._-]+")) {
             throw new MojoFailureException("licenseCoreVersion 无效: " + licenseCoreVersion);

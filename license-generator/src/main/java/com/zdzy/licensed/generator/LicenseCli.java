@@ -1,10 +1,8 @@
 package com.zdzy.licensed.generator;
 
 import com.zdzy.licensed.core.LicenseCrypto;
-import com.zdzy.licensed.core.LicenseEvaluator;
 import com.zdzy.licensed.core.LicenseFormat;
 import com.zdzy.licensed.core.LicenseInfo;
-import com.zdzy.licensed.core.LocalMacAddresses;
 
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -36,7 +34,6 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
@@ -235,7 +232,13 @@ public final class LicenseCli {
         return 0;
     }
 
+    /**
+     * 校验申请字段并创建 V2 授权信息，拒绝携带旧 MAC 字段的申请
+     */
     private LicenseInfo buildLicenseInfo(Properties request) {
+        if (request.containsKey("macAddresses")) {
+            throw new CliException("V2 授权申请不接受 macAddresses，请重新签发不绑定机器的许可证");
+        }
         String customer = trimToNull(request.getProperty("customer"));
         if (customer == null) {
             throw new CliException("授权申请缺少 customer");
@@ -244,7 +247,6 @@ public final class LicenseCli {
             throw new CliException("customer 长度超出限制");
         }
         Set<String> products = parseProducts(request.getProperty("products"));
-        List<String> macs = parseMacAddresses(request.getProperty("macAddresses"));
         long notBefore = parseInstant(request.getProperty("notBefore"), "notBefore");
         long expiresAt = parseInstant(request.getProperty("expiresAt"), "expiresAt");
         if (expiresAt <= notBefore) {
@@ -259,7 +261,7 @@ public final class LicenseCli {
         }
         long issuedAt = clock.millis();
         return new LicenseInfo(LicenseFormat.FORMAT_VERSION, licenseId, customer, issuedAt,
-                notBefore, expiresAt, new ArrayList<String>(products), macs);
+                notBefore, expiresAt, new ArrayList<String>(products));
     }
 
     private Set<String> parseProducts(String value) {
@@ -281,28 +283,6 @@ public final class LicenseCli {
             throw new CliException("products 至少需要一个产品 ID");
         }
         return productSet;
-    }
-
-    private List<String> parseMacAddresses(String value) {
-        if (value == null || value.trim().length() == 0) {
-            throw new CliException("授权申请缺少 macAddresses，且至少需要填写一个 MAC 地址");
-        }
-        Set<String> macSet = new TreeSet<String>();
-        for (String item : value.split(",")) {
-            String raw = item.trim();
-            if (raw.length() == 0) {
-                continue;
-            }
-            String normalized = LicenseCrypto.normalizeMac(raw);
-            if (normalized == null) {
-                throw new CliException("MAC 地址格式无效: " + raw);
-            }
-            macSet.add(normalized);
-        }
-        if (macSet.isEmpty()) {
-            throw new CliException("macAddresses 至少需要填写一个有效 MAC 地址");
-        }
-        return new ArrayList<String>(macSet);
     }
 
     /**
@@ -377,16 +357,6 @@ public final class LicenseCli {
         }
         out.println("timeStatus=" + status);
         LOG.warning("【许可证校验流程】校验完成, licenseId=" + info.getLicenseId() + ", timeStatus=" + status);
-        if (options.containsKey("check-local-mac")) {
-            Set<String> localMacs = new LocalMacAddresses().currentMacAddresses();
-            com.zdzy.licensed.core.LicenseErrorCode macError = LicenseEvaluator.checkMac(info, localMacs);
-            out.println("localMac=" + (macError == null ? "MATCH" : macError.name()));
-            if (macError != null) {
-                LOG.warning("【许可证校验流程】本机 MAC 校验失败, licenseId=" + info.getLicenseId()
-                        + ", code=" + macError);
-                return 2;
-            }
-        }
         return 0;
     }
 
@@ -457,7 +427,6 @@ public final class LicenseCli {
         out.println("notBefore=" + localTime(info.getNotBeforeMillis()));
         out.println("expiresAt=" + localTime(info.getExpiresAtMillis()));
         out.println("products=" + String.join(",", info.getProducts()));
-        out.println("macAddresses=" + String.join(",", info.getMacAddresses()));
     }
 
     private char[] resolvePassword(Map<String, String> options) {
@@ -519,7 +488,10 @@ public final class LicenseCli {
                 throw new CliException("无法识别的参数: " + arg);
             }
             String name = arg.substring(2);
-            if ("force".equals(name) || "check-local-mac".equals(name) || "quiet".equals(name)) {
+            if ("check-local-mac".equals(name)) {
+                throw new CliException("--check-local-mac 已移除，V2 不校验 MAC");
+            }
+            if ("force".equals(name) || "quiet".equals(name)) {
                 options.put(name, "true");
                 i++;
                 continue;
@@ -605,7 +577,7 @@ public final class LicenseCli {
         stream.println("用法:");
         stream.println("  java -jar license-generator.jar keygen --keystore signing.p12 --public-key license.pub [--alias signing] [--key-size 3072] [--force]");
         stream.println("  java -jar license-generator.jar issue --request request.properties --keystore signing.p12 --out license.lic [--alias signing] [--force]");
-        stream.println("  java -jar license-generator.jar verify --public-key license.pub --file license.lic [--check-local-mac]");
+        stream.println("  java -jar license-generator.jar verify --public-key license.pub --file license.lic");
         stream.println("  java -jar license-generator.jar inspect --file license.lic [--public-key license.pub]");
         stream.println();
         stream.println("口令通过交互输入，或在可信脚本中使用 --storepass 传入。");

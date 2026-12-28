@@ -1,6 +1,6 @@
 # 私有依赖授权组件使用指南
 
-给私有 JAR 加上离线授权校验：客户拿到的依赖只有在许可证有效、产品匹配、机器 MAC 匹配时才能运行。保护范围是整个依赖，不需要配置方法。依赖只封装一次，所有项目共用，许可证按项目签发。
+给私有 JAR 加上离线授权校验：客户拿到的依赖只有在许可证有效、产品匹配时才能运行。V2 不绑定机器 MAC。保护范围是整个依赖，不需要配置方法。依赖只封装一次，所有项目共用，许可证按项目签发。
 
 ## 快速开始
 
@@ -19,11 +19,11 @@
 | 准备 | `init` | 首次使用，或本工程代码变更后；换项目、添加依赖时不需要；不覆盖已有密钥和配置 |
 | 封装 | `package` | 首次使用、私有依赖升级，或增加要封装的依赖 |
 | 上传私服 | `upload`，或 `package --deploy` | 检查封装结果后 |
-| 签发 | `issue <项目>` | 首次签发，或改客户名称、MAC、产品范围后覆盖重签；须先封装 |
+| 签发 | `issue <项目>` | 首次签发，或改客户名称、产品范围后覆盖重签；须先封装 |
 | 续期 | `renew <项目> <日期>` | 延长有效期 |
 | 重新生成 | `renew <项目>` | 按 `request.properties` 原样重新生成 |
 
-项目名只用作许可证目录名，不参与校验；只能用小写字母、数字和连字符，且以字母或数字开头。MAC、公钥相同且产品已授权时，一份许可证可以用于多个项目。
+项目名只用作许可证目录名，不参与校验；只能用小写字母、数字和连字符，且以字母或数字开头。V2 许可证可用于多台机器、多个项目及同一公钥下的不同部署，授权范围由产品列表决定。
 
 **环境**：macOS / Linux、JDK 8+、Maven 3.5+
 
@@ -35,14 +35,14 @@
 
 | 配置 | 说明 |
 | --- | --- |
-| `LC_HOME` | 密钥、交付物与许可证目录，位于代码仓库之外 |
+| `LC_HOME` | V1 数据根目录，位于代码仓库之外；V2 使用其中的 v2/ 子目录 |
 | `MVN_SETTINGS`、`MVN_LOCAL_REPO` | 与 IDEA 保持一致；本地仓库不一定是 `~/.m2` |
 | `PACKAGE_INPUTS` | 要封装的依赖清单，全局一份，取各项目所需依赖的合集 |
-| `VERSION_SUFFIX` | 授权版版本后缀，不填时为 `-licensed.1` |
+| `VERSION_SUFFIX` | 授权版版本后缀，不填时为 `-licensed-v2.1` |
 | `DEPLOY_REPO_ID`、`DEPLOY_REPO_URL` | 上传私服时填写；ID 与 settings 中的 server id 一致，地址须为 hosted 仓库 |
 
 ```text
-$LC_HOME/
+$LC_HOME/v2/
 ├── keys/                        # 所有项目共用，不要删除
 │   ├── signing.p12              # 私钥，绝对不能外发，需与口令分开备份
 │   └── license.pub              # 公钥，封装时写入 JAR，签发后用它核验
@@ -58,8 +58,8 @@ $LC_HOME/
 ## 封装
 
 1. 在 `license.conf` 的 `PACKAGE_INPUTS` 中确认依赖坐标，每行一个。
-2. 执行 `./license.sh package`。产品 ID 默认取 `artifactId`，版本号加 `VERSION_SUFFIX`，如 `v1.1.3-licensed.1`。
-3. 查看 `$LC_HOME/package/license-reports/`，`skippedTypes` 中的接口和注解不受保护。
+2. 执行 `./license.sh package`。产品 ID 默认取 `artifactId`，版本号加 `VERSION_SUFFIX`，如 `v1.1.3-licensed-v2.1`。
+3. 查看 `$LC_HOME/v2/package/license-reports/`，`skippedTypes` 中的接口和注解不受保护。
 
 重新封装会直接覆盖本地仓库中的同名版本。私服拒绝覆盖，或其他机器已缓存旧内容时，见[私有依赖封装手册](docs/私有依赖封装手册.md)。
 
@@ -68,7 +68,7 @@ $LC_HOME/
 不需要重新 `init`：
 
 1. 在 `PACKAGE_INPUTS` 中加一行坐标，执行 `./license.sh package`（其他机器要用时再 `upload`）。
-2. 主程序中该依赖的版本号改为 `<原版本>-licensed.1`。
+2. 主程序中该依赖的版本号改为 `<原版本>-licensed-v2.1`。
 3. 对用到它的项目执行 `./license.sh issue <项目>`，在产品一项填入包含新产品的完整列表，替换 `license.lic` 后重启。
 
 漏做第 3 步时启动报 `LICENSE_PRODUCT_NOT_AUTHORIZED`。
@@ -78,7 +78,6 @@ $LC_HOME/
 ```text
 $ ./license.sh issue xsszdn
 客户名称: 客户A
-MAC 地址（逗号分隔）: 4C:EA:41:60:A0:DA
 生效时间 [2026-12-28 00:00:00]:
 到期时间 [2026-12-28 23:59:59]: 2027-12-31
 产品 [csoft-common,csoft-logger]:
@@ -89,7 +88,7 @@ PKCS#12 口令:
 
 续签只换 `license.lic`，不用重新封装，也不用更新私服。新许可证核验通过后才替换旧文件。
 
-MAC 须填客户机器**实际联网的网卡**，有多个时都填上。同一项目部署在多台机器上时共用一份许可证。产品默认是清单中的全部依赖，只授权一部分时手动填写。
+同一项目部署多台机器时共用一份许可证，换服务器无需重签。产品默认是清单中的全部依赖，只授权一部分时手动填写。旧版申请带 macAddresses 时须重新签发 V2。
 
 ## 主程序接入
 
@@ -97,7 +96,7 @@ MAC 须填客户机器**实际联网的网卡**，有多个时都填上。同一
 <dependency>
     <groupId>csoft.framework</groupId>
     <artifactId>csoft-common</artifactId>
-    <version>v1.1.3-licensed.1</version>
+    <version>v1.1.3-licensed-v2.1</version>
     <classifier>plain</classifier>
 </dependency>
 ```
@@ -112,7 +111,7 @@ MAC 须填客户机器**实际联网的网卡**，有多个时都填上。同一
 
 距到期不足 30 天时，启动日志打印“【授权到期提醒】”警告和剩余天数；运行中到期时刻提示一次，此外每天检查一次，快到期或已到期时记录同样的警告，只记日志。
 
-启动目录指运行 `java` 命令时所在的目录；IDEA 运行时默认是项目根目录。MAC 必须取**运行应用的那台机器**，部署到服务器时要按服务器的 MAC 另行签发。
+启动目录指运行 `java` 命令时所在的目录；IDEA 运行时默认是项目根目录。
 
 ## 详细手册
 

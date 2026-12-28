@@ -29,11 +29,11 @@ load_conf() {
     [ -f "$CONF" ] || die "缺少 $CONF，请先执行 ./license.sh init"
     # shellcheck source=license.conf.example
     . "$CONF"
-    KEYS="$LC_HOME/keys"
-    PACKAGE_DIR="$LC_HOME/package"
+    KEYS="$LC_HOME/v2/keys"
+    PACKAGE_DIR="$LC_HOME/v2/package"
     DELIVERY="$PACKAGE_DIR/delivery"
-    LICENSES="$LC_HOME/licenses"
-    VERSION_SUFFIX="${VERSION_SUFFIX:--licensed.1}"
+    LICENSES="$LC_HOME/v2/licenses"
+    VERSION_SUFFIX="${VERSION_SUFFIX:--licensed-v2.1}"
 }
 
 # 项目名只用作许可证目录名，不参与校验；不允许大写，避免 macOS 目录混淆
@@ -147,6 +147,9 @@ cmd_package() {
         *) die "用法: ./license.sh package [--deploy [--with-core]]" ;;
     esac
     load_conf
+    case "$VERSION_SUFFIX" in
+        -licensed.[0-9]*) die "V2 不接受旧版本后缀，请在 license.conf 中使用 -licensed-v2.1" ;;
+    esac
     [ -f "$KEYS/license.pub" ] || die "缺少公钥 $KEYS/license.pub，请先执行 ./license.sh init"
     local inputs
     inputs="$(printf '%s' "${PACKAGE_INPUTS:-}" | tr -s ' \t\r\n,' '\n' \
@@ -219,7 +222,6 @@ print_license() {
     while IFS='=' read -r key value; do
         case "$key" in
             products) echo "  授权产品: $value" ;;
-            macAddresses) echo "  绑定 MAC: $value" ;;
             notBefore) echo "  生效时间: $value" ;;
             expiresAt) echo "  到期时间: $value" ;;
         esac
@@ -244,7 +246,7 @@ previous() {
 cmd_issue() {
     [ $# -eq 1 ] || die "用法: ./license.sh issue <项目>"
     load_project "$1"
-    local products="" report customer="" macs="" expires="" input="" start="" today
+    local products="" report customer="" expires="" input="" start="" today
     for report in "$PACKAGE_DIR"/license-reports/*-license-report.json; do
         [ -f "$report" ] || continue
         products="${products:+$products,}$(basename "$report" -license-report.json)"
@@ -252,9 +254,8 @@ cmd_issue() {
     [ -n "$products" ] || die "尚未封装，请先执行: ./license.sh package"
     today="$(date +%F)"
     # 重新签发时以上次的值作为默认值
-    local old_customer old_macs old_expires old_products old_start
+    local old_customer old_expires old_products old_start
     old_customer="$(previous customer)"
-    old_macs="$(previous macAddresses)"
     old_expires="$(previous expiresAt)"
     old_products="$(previous products)"
     old_start="$(previous notBefore)"
@@ -264,7 +265,6 @@ cmd_issue() {
     fi
 
     read -r -p "客户名称${old_customer:+ [$old_customer]}: " customer
-    read -r -p "MAC 地址（逗号分隔）${old_macs:+ [$old_macs]}: " macs
     read -r -p "生效时间 [${old_start:-$today 00:00:00}]: " start
     if [ -n "$start" ]; then
         start="$(full_time "生效时间" "$start" 00:00:00)"
@@ -281,8 +281,8 @@ cmd_issue() {
 
     trap cleanup_staged EXIT
     mkdir -p "$PROJECT_DIR"
-    printf 'customer=%s\nproducts=%s\nmacAddresses=%s\nnotBefore=%s\nexpiresAt=%s\n' \
-        "${customer:-$old_customer}" "${input:-${old_products:-$products}}" "${macs:-$old_macs}" "$start" "$expires" \
+    printf 'customer=%s\nproducts=%s\nnotBefore=%s\nexpiresAt=%s\n' \
+        "${customer:-$old_customer}" "${input:-${old_products:-$products}}" "$start" "$expires" \
         > "$PROJECT_DIR/.request.properties.new"
     sign_and_replace
 }
@@ -292,6 +292,9 @@ cmd_renew() {
     load_project "$1"
     local current="$PROJECT_DIR/request.properties" expires="${2:-}"
     [ -f "$current" ] || die "项目尚未签发，请先执行: ./license.sh issue $1"
+    if grep -Eq '^[[:space:]]*macAddresses[[:space:]]*[=:]' "$current"; then
+        die "旧版申请包含 MAC 字段，请用 V2 重新签发: ./license.sh issue $1"
+    fi
     trap cleanup_staged EXIT
     if [ -z "$expires" ]; then
         cp "$current" "$PROJECT_DIR/.request.properties.new"

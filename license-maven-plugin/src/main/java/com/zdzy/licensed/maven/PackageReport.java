@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 单个封装的内部检查报告，不含私钥、原始 MAC 或许可证正文
+ * 单个封装的内部检查报告，不含私钥或许可证正文
  *
  * @author 陶添浩
  * @since 2026/12/28 11:48:00

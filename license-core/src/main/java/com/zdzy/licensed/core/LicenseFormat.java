@@ -16,8 +16,8 @@ import java.util.List;
  */
 public final class LicenseFormat {
 
-    public static final int FORMAT_VERSION = 1;
-    public static final String FILE_HEADER = "LICENSE-V1";
+    public static final int FORMAT_VERSION = 2;
+    public static final String FILE_HEADER = "LICENSE-V2";
     public static final int MAGIC = 0x434C4943;
 
     private static final int MAX_STRING_BYTES = 8192;
@@ -41,7 +41,6 @@ public final class LicenseFormat {
             out.writeLong(info.getNotBeforeMillis());
             out.writeLong(info.getExpiresAtMillis());
             writeList(out, info.getProducts());
-            writeList(out, info.getMacAddresses());
             out.flush();
             return bytes.toByteArray();
         } catch (IOException e) {
@@ -72,19 +71,10 @@ public final class LicenseFormat {
             long notBefore = in.readLong();
             long expiresAt = in.readLong();
             List<String> products = readList(in);
-            List<String> macAddresses = readList(in);
             if (in.read() != -1) {
                 throw new IllegalArgumentException("载荷存在多余数据");
             }
-            List<String> normalizedMacs = new ArrayList<String>(macAddresses.size());
-            for (String mac : macAddresses) {
-                String normalized = LicenseCrypto.normalizeMac(mac);
-                if (normalized == null) {
-                    throw new IllegalArgumentException("载荷包含无效 MAC 地址");
-                }
-                normalizedMacs.add(normalized);
-            }
-            return new LicenseInfo(version, licenseId, customer, issuedAt, notBefore, expiresAt, products, normalizedMacs);
+            return new LicenseInfo(version, licenseId, customer, issuedAt, notBefore, expiresAt, products);
         } catch (IOException e) {
             throw new IllegalArgumentException("载荷格式无效", e);
         }

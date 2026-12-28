@@ -56,14 +56,6 @@ public class LicenseFailureAnalyzer extends AbstractFailureAnalyzer<LicenseExcep
                 reason = "许可证未授权该产品";
                 action = "联系供应方签发包含该产品的许可证。";
                 break;
-            case LICENSE_MAC_UNAVAILABLE:
-                reason = "无法读取本机 MAC 地址";
-                action = "检查网卡状态与运行环境的网络权限。";
-                break;
-            case LICENSE_MAC_MISMATCH:
-                reason = "许可证与本机 MAC 地址不匹配";
-                action = "把本机实际联网网卡的 MAC 地址提供给供应方，重新签发许可证。";
-                break;
             default:
                 reason = "授权依赖内的授权信息缺失或损坏";
                 action = "重新安装正确的授权版依赖。";

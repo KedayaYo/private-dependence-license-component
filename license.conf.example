@@ -1,6 +1,6 @@
 # license.sh 本机配置。init 会复制为 license.conf（已被 git 忽略）。不要在此保存口令。
 
-# 密钥、交付物与许可证目录，须位于代码仓库之外
+# V1 数据根目录，须位于代码仓库之外；V2 使用其中的 v2/ 子目录
 LC_HOME=/Users/entic/Codes/Secure/license-component
 
 # Maven 配置与本地仓库须和 IDEA 一致，私服凭据从 settings 读取；留空使用 Maven 默认值
@@ -20,8 +20,8 @@ csoft.anji.dependency:captcha-anji:jar::1.0.0
 csoft.dependency:captcha:jar::1.0.0
 "
 
-# 授权版版本后缀，重新封装直接覆盖同名版本；私服拒绝覆盖或其他机器已缓存时改为 -licensed.2
-VERSION_SUFFIX=-licensed.1
+# 授权版版本后缀，重新封装直接覆盖同名版本；私服拒绝覆盖或其他机器已缓存时改为 -licensed-v2.2
+VERSION_SUFFIX=-licensed-v2.1
 
 # 私服发布地址，须为可写入的 hosted 仓库；ID 与 settings 中的 server id 一致。留空则不能 upload
 DEPLOY_REPO_ID=

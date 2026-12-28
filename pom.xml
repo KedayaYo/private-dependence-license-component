@@ -6,7 +6,7 @@
 
     <groupId>com.zdzy.licensed</groupId>
     <artifactId>license-parent</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0</version>
     <packaging>pom</packaging>
     <name>license-parent</name>
     <description>公司私有依赖封装与离线授权内部工程</description>
