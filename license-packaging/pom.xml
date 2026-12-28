@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.zdzy.licensed</groupId>
+        <artifactId>license-parent</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>license-packaging</artifactId>
+    <packaging>pom</packaging>
+    <name>license-packaging</name>
+    <description>私有依赖封装模块，参数来自 license.conf，由 license.sh package 调用</description>
+
+    <properties>
+        <spring.boot.version>2.7.18</spring.boot.version>
+        <!-- 本模块只用于执行封装，不发布构件 -->
+        <maven.install.skip>true</maven.install.skip>
+        <maven.deploy.skip>true</maven.deploy.skip>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- 输入 POM 中未声明版本的依赖（如 Spring Boot Starter）使用该 BOM 补全为显式版本，保证生成 POM 独立可用 -->
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring.boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <profiles>
+        <!-- 仅在传入 license.inputs 时执行封装，构建整个工程时跳过 -->
+        <profile>
+            <id>package-licensed</id>
+            <activation>
+                <property>
+                    <name>license.inputs</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.zdzy.licensed</groupId>
+                        <artifactId>license-maven-plugin</artifactId>
+                        <version>${project.version}</version>
+                        <configuration>
+                            <mode>separate</mode>
+                            <!-- 交付物与报告写到代码仓库之外；构建目录仍在本模块，clean 不会删到交付数据 -->
+                            <outputDirectory>${license.packageDir}/delivery</outputDirectory>
+                            <reportDirectory>${license.packageDir}/license-reports</reportDirectory>
+                            <publicKey>${license.publicKey}</publicKey>
+                            <!-- 逗号分隔的坐标：groupId:artifactId:type:classifier:version[:productId] -->
+                            <inputs>${license.inputs}</inputs>
+                            <licenseCoreVersion>${project.version}</licenseCoreVersion>
+                            <versionSuffix>${license.versionSuffix}</versionSuffix>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>package-licensed</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>package</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

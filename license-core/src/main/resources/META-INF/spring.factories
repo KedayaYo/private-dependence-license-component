@@ -1,0 +1,5 @@
+org.springframework.context.ApplicationContextInitializer=\
+com.zdzy.licensed.core.spring.LicenseApplicationContextInitializer
+
+org.springframework.boot.diagnostics.FailureAnalyzer=\
+com.zdzy.licensed.core.spring.LicenseFailureAnalyzer

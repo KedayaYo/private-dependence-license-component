@@ -1,0 +1,28 @@
+# license.sh 本机配置。init 会复制为 license.conf（已被 git 忽略）。不要在此保存口令。
+
+# 密钥、交付物与许可证目录，须位于代码仓库之外
+LC_HOME=/Users/entic/Codes/Secure/license-component
+
+# Maven 配置与本地仓库须和 IDEA 一致，私服凭据从 settings 读取；留空使用 Maven 默认值
+MVN_SETTINGS=/Users/entic/Codes/Environment/Maven/maven_zy/apache-maven-3.5.0/conf/settings-proxy.xml
+MVN_LOCAL_REPO=/Users/entic/Codes/Environment/Maven/maven_zy/apache-maven-3.5.0/resp
+
+# 要封装的依赖清单，全局一份，取各项目所需依赖的合集，每行一个：groupId:artifactId:type:classifier:version[:productId]
+# 以下为 xsszdn-end 当前使用的私有依赖，省略 productId 时默认取 artifactId。
+PACKAGE_INPUTS="
+csoft.framework:csoft-common:jar:plain:v1.1.3
+csoft.framework:csoft-logger:jar:plain:v1.1.3
+csoft.framework:csoft-permission:jar:plain:v1.1.3
+csoft.framework:csoft-task:jar:plain:v1.1.3
+csoft.sdk:api-sdk:jar::1.0.0
+csoft.depandecy:aes-encrypt:jar::1.0.0
+csoft.anji.dependency:captcha-anji:jar::1.0.0
+csoft.dependency:captcha:jar::1.0.0
+"
+
+# 授权版版本后缀，重新封装直接覆盖同名版本；私服拒绝覆盖或其他机器已缓存时改为 -licensed.2
+VERSION_SUFFIX=-licensed.1
+
+# 私服发布地址，须为可写入的 hosted 仓库；ID 与 settings 中的 server id 一致。留空则不能 upload
+DEPLOY_REPO_ID=
+DEPLOY_REPO_URL=
